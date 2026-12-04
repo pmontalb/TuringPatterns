@@ -40,7 +40,7 @@ namespace
 		double colorMin = 0.0;
 		double colorMax = 1.0;
 		bool autoScale = true;
-		bool showSurface = true;
+		bool showSurface = false;
 		la::RowWiseMatrix<double, viewerProvider> displayMat {};
 		ImVis::Camera3D cam = ImVis::Camera3D::View(-36.0f, 30.0f, 3.2f);
 
@@ -144,7 +144,7 @@ namespace
 			{
 				case 0: // 3D Gray-Scott Coral
 					params = { .kind = tp::ModelKind::GrayScott, .du = 0.16, .dv = 0.08, .p1 = 0.0545, .p2 = 0.062, .dt = 0.8, .noiseAmplitude = 0.05,
-							   .seed = tp::SeedKind::CenterPatch, .integrator = tp::IntegratorKind::ExplicitEuler, .bc = tp::BcKind::Periodic, .displayV = true };
+							   .seed = tp::SeedKind::CenterPatch, .integrator = tp::IntegratorKind::ImexAdi, .bc = tp::BcKind::Periodic, .displayV = true };
 					break;
 				case 1: // 3D Schnakenberg Spots
 					params = { .kind = tp::ModelKind::Schnakenberg, .du = 0.08, .dv = 3.2, .p1 = 0.1, .p2 = 0.9, .gamma = 0.15, .dt = 0.2, .noiseAmplitude = 0.08,
@@ -231,7 +231,7 @@ int main(const int argc, char** const argv)
 	bool playing = !captureDocs;
 	int stepsPerFrame = 8;
 	bool showContours = false;
-	ImVis::Colormap cmap = ImVis::Colormap::Viridis;
+	ImVis::Colormap cmap = ImVis::Colormap::Jet;
 	std::string exportStatus {};
 
 	struct DocShot
@@ -267,7 +267,7 @@ int main(const int argc, char** const argv)
 				selectedPreset = shot.presetIdx;
 				state2D.gridN = 112;
 				state2D.autoScale = true;
-				state2D.showSurface = true;
+				state2D.showSurface = false;
 				state2D.ApplyPreset(presets[selectedPreset]);
 				for (int s = 0; s < presets[selectedPreset].warmupSteps; ++s)
 					state2D.StepOnce();

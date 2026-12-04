@@ -25,7 +25,7 @@ namespace tp
 				.name = "Gray-Scott: Mitosis (Bacteria)",
 				.description = "Self-replicating spots dividing like bacteria (Pearson F=0.0367, k=0.0649).",
 				.params = { .kind = ModelKind::GrayScott, .du = 0.16, .dv = 0.08, .p1 = 0.0367, .p2 = 0.0649, .dt = 1.0, .noiseAmplitude = 0.05,
-							.seed = SeedKind::MultiPatch, .integrator = IntegratorKind::ExplicitEuler, .bc = BcKind::Periodic, .displayV = true },
+							.seed = SeedKind::MultiPatch, .integrator = IntegratorKind::ImexAdi, .bc = BcKind::Periodic, .displayV = true },
 				.warmupSteps = 1800,
 				.colorMin = 0.0,
 				.colorMax = 0.45
@@ -34,7 +34,7 @@ namespace tp
 				.name = "Gray-Scott: Coral Growth",
 				.description = "Branching coral-like labyrinthine fingers (F=0.0545, k=0.062).",
 				.params = { .kind = ModelKind::GrayScott, .du = 0.16, .dv = 0.08, .p1 = 0.0545, .p2 = 0.062, .dt = 1.0, .noiseAmplitude = 0.05,
-							.seed = SeedKind::CenterPatch, .integrator = IntegratorKind::ExplicitEuler, .bc = BcKind::Periodic, .displayV = true },
+							.seed = SeedKind::CenterPatch, .integrator = IntegratorKind::ImexAdi, .bc = BcKind::Periodic, .displayV = true },
 				.warmupSteps = 2200,
 				.colorMin = 0.0,
 				.colorMax = 0.45
@@ -43,25 +43,25 @@ namespace tp
 				.name = "Gray-Scott: Labyrinth Maze",
 				.description = "Dense brain-coral / fingerprint labyrinth (F=0.029, k=0.057).",
 				.params = { .kind = ModelKind::GrayScott, .du = 0.16, .dv = 0.08, .p1 = 0.029, .p2 = 0.057, .dt = 1.0, .noiseAmplitude = 0.05,
-							.seed = SeedKind::MultiPatch, .integrator = IntegratorKind::ExplicitEuler, .bc = BcKind::Periodic, .displayV = true },
+							.seed = SeedKind::MultiPatch, .integrator = IntegratorKind::ImexAdi, .bc = BcKind::Periodic, .displayV = true },
 				.warmupSteps = 2000,
 				.colorMin = 0.0,
 				.colorMax = 0.45
 			},
 			{
 				.name = "Gray-Scott: Worms & Spots",
-				.description = "Coexisting worm filaments and spots (F=0.078, k=0.061).",
-				.params = { .kind = ModelKind::GrayScott, .du = 0.16, .dv = 0.08, .p1 = 0.078, .p2 = 0.061, .dt = 1.0, .noiseAmplitude = 0.05,
-							.seed = SeedKind::MultiPatch, .integrator = IntegratorKind::ExplicitEuler, .bc = BcKind::Periodic, .displayV = true },
+				.description = "Coexisting worm filaments and spots (F=0.062, k=0.061).",
+				.params = { .kind = ModelKind::GrayScott, .du = 0.16, .dv = 0.08, .p1 = 0.062, .p2 = 0.061, .dt = 1.0, .noiseAmplitude = 0.05,
+							.seed = SeedKind::MultiPatch, .integrator = IntegratorKind::ImexAdi, .bc = BcKind::Periodic, .displayV = true },
 				.warmupSteps = 1800,
 				.colorMin = 0.0,
 				.colorMax = 0.50
 			},
 			{
 				.name = "Gray-Scott: Pulsating Waves (Chaos)",
-				.description = "Spatiotemporal chaos with colliding chemical wavefronts (F=0.014, k=0.054).",
-				.params = { .kind = ModelKind::GrayScott, .du = 0.16, .dv = 0.08, .p1 = 0.014, .p2 = 0.054, .dt = 1.0, .noiseAmplitude = 0.05,
-							.seed = SeedKind::MultiPatch, .integrator = IntegratorKind::ExplicitEuler, .bc = BcKind::Periodic, .displayV = true },
+				.description = "Spatiotemporal chaos with colliding chemical wavefronts (F=0.025, k=0.050).",
+				.params = { .kind = ModelKind::GrayScott, .du = 0.16, .dv = 0.08, .p1 = 0.025, .p2 = 0.050, .dt = 1.0, .noiseAmplitude = 0.05,
+							.seed = SeedKind::MultiPatch, .integrator = IntegratorKind::ImexAdi, .bc = BcKind::Periodic, .displayV = true },
 				.warmupSteps = 1200,
 				.colorMin = 0.0,
 				.colorMax = 0.40
@@ -99,12 +99,12 @@ namespace tp
 			},
 			{
 				.name = "Schnakenberg: Stripes & Labyrinths",
-				.description = "High substrate feed b produces labyrinthine stripes (a=0.05, b=1.3).",
-				.params = { .kind = ModelKind::Schnakenberg, .du = 0.08, .dv = 3.2, .p1 = 0.05, .p2 = 1.3, .gamma = 0.35, .dt = 0.05, .noiseAmplitude = 0.05,
+				.description = "Near-zero quadratic resonance (a=0.02, b=1.95) selects labyrinthine stripes.",
+				.params = { .kind = ModelKind::Schnakenberg, .du = 0.12, .dv = 4.8, .p1 = 0.02, .p2 = 1.95, .gamma = 0.35, .dt = 0.04, .noiseAmplitude = 0.08,
 							.seed = SeedKind::RandomEquilibrium, .integrator = IntegratorKind::ImexAdi, .bc = BcKind::Periodic, .displayV = false },
-				.warmupSteps = 1400,
-				.colorMin = 0.2,
-				.colorMax = 2.8
+				.warmupSteps = 1600,
+				.colorMin = 0.5,
+				.colorMax = 3.5
 			},
 
 			// ---- 4. Thomas (1975) / Murray Mammalian Coats ----
@@ -141,7 +141,7 @@ namespace tp
 				.name = "FitzHugh-Nagumo: Nerve Spiral Wave",
 				.description = "Excitable medium with zero inhibitor diffusion generating rotating spirals.",
 				.params = { .kind = ModelKind::FitzHughNagumo, .du = 0.6, .dv = 0.0, .p1 = 0.0, .p2 = 0.5, .p3 = 0.05, .gamma = 1.0, .dt = 0.05,
-							.noiseAmplitude = 0.0, .seed = SeedKind::SpiralCrossField, .integrator = IntegratorKind::Rk4, .bc = BcKind::ZeroFlux, .displayV = false },
+							.noiseAmplitude = 0.0, .seed = SeedKind::SpiralCrossField, .integrator = IntegratorKind::ImexAdi, .bc = BcKind::ZeroFlux, .displayV = false },
 				.warmupSteps = 800,
 				.colorMin = -1.2,
 				.colorMax = 1.2
@@ -221,16 +221,16 @@ namespace tp
 				.name = "Barkley: Cardiac Spiral Wave",
 				.description = "Razor-sharp Archimedean spiral wave in excitable cardiac tissue.",
 				.params = { .kind = ModelKind::Barkley, .du = 0.6, .dv = 0.0, .p1 = 0.75, .p2 = 0.06, .p3 = 0.02, .dt = 0.015, .noiseAmplitude = 0.0,
-							.seed = SeedKind::SpiralCrossField, .integrator = IntegratorKind::Rk4, .bc = BcKind::ZeroFlux, .displayV = false },
+							.seed = SeedKind::SpiralCrossField, .integrator = IntegratorKind::ImexAdi, .bc = BcKind::ZeroFlux, .displayV = false },
 				.warmupSteps = 800,
 				.colorMin = 0.0,
 				.colorMax = 1.0
 			},
 			{
 				.name = "Barkley: Tight Meandering Spiral",
-				.description = "Lower excitability threshold a=0.58 creates tighter spiral cores.",
-				.params = { .kind = ModelKind::Barkley, .du = 0.6, .dv = 0.0, .p1 = 0.58, .p2 = 0.05, .p3 = 0.02, .dt = 0.015, .noiseAmplitude = 0.0,
-							.seed = SeedKind::SpiralCrossField, .integrator = IntegratorKind::Rk4, .bc = BcKind::ZeroFlux, .displayV = false },
+				.description = "Lower threshold b=0.02 (Barkley 1991) creates tight flower-meandering spiral cores.",
+				.params = { .kind = ModelKind::Barkley, .du = 0.6, .dv = 0.0, .p1 = 0.75, .p2 = 0.02, .p3 = 0.02, .dt = 0.015, .noiseAmplitude = 0.0,
+							.seed = SeedKind::SpiralCrossField, .integrator = IntegratorKind::ImexAdi, .bc = BcKind::ZeroFlux, .displayV = false },
 				.warmupSteps = 800,
 				.colorMin = 0.0,
 				.colorMax = 1.0
@@ -241,7 +241,7 @@ namespace tp
 				.name = "Oregonator: Belousov-Zhabotinsky Spirals",
 				.description = "Real FKN chemical kinetics of the Belousov-Zhabotinsky spiral reaction.",
 				.params = { .kind = ModelKind::Oregonator, .du = 0.8, .dv = 0.0, .p1 = 0.04, .p2 = 1.4, .p3 = 0.002, .dt = 0.004, .noiseAmplitude = 0.0,
-							.seed = SeedKind::SpiralCrossField, .integrator = IntegratorKind::Rk4, .bc = BcKind::ZeroFlux, .displayV = false },
+							.seed = SeedKind::SpiralCrossField, .integrator = IntegratorKind::ImexAdi, .bc = BcKind::ZeroFlux, .displayV = false },
 				.warmupSteps = 1000,
 				.colorMin = 0.0,
 				.colorMax = 0.9
@@ -250,7 +250,7 @@ namespace tp
 				.name = "Oregonator: BZ Target Pacemaker Waves",
 				.description = "Concentric chemical target waves radiating from a central pacemaker.",
 				.params = { .kind = ModelKind::Oregonator, .du = 0.8, .dv = 0.0, .p1 = 0.05, .p2 = 1.0, .p3 = 0.002, .dt = 0.004, .noiseAmplitude = 0.0,
-							.seed = SeedKind::CenterPatch, .integrator = IntegratorKind::Rk4, .bc = BcKind::ZeroFlux, .displayV = false },
+							.seed = SeedKind::CenterPatch, .integrator = IntegratorKind::ImexAdi, .bc = BcKind::ZeroFlux, .displayV = false },
 				.warmupSteps = 1000,
 				.colorMin = 0.0,
 				.colorMax = 0.9
@@ -299,12 +299,12 @@ namespace tp
 			},
 			{
 				.name = "Swift-Hohenberg: Hexagonal Cellular Buckling",
-				.description = "Quadratic term g=1.2 selects hexagonal cellular lattices.",
-				.params = { .kind = ModelKind::SwiftHohenberg, .du = 1.0, .dv = 0.0, .p1 = 0.25, .p2 = 1.2, .p3 = 0.7, .dt = 0.025, .noiseAmplitude = 0.1,
+				.description = "Quadratic term g=0.9 with k0=0.8 selects crisp hexagonal cellular lattices.",
+				.params = { .kind = ModelKind::SwiftHohenberg, .du = 1.0, .dv = 0.0, .p1 = 0.15, .p2 = 0.9, .p3 = 0.8, .dt = 0.025, .noiseAmplitude = 0.15,
 							.seed = SeedKind::RandomEquilibrium, .integrator = IntegratorKind::Rk4, .bc = BcKind::Periodic, .displayV = false },
 				.warmupSteps = 1000,
 				.colorMin = -0.8,
-				.colorMax = 1.6
+				.colorMax = 1.4
 			},
 
 			// ---- 14. Cahn-Hilliard (1958) ----

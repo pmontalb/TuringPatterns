@@ -65,7 +65,7 @@ namespace tp
 		double noiseAmplitude = 0.05;
 		double meanBias = 0.0; // Used by Cahn-Hilliard droplet vs bicontinuous phase
 		SeedKind seed = SeedKind::MultiPatch;
-		IntegratorKind integrator = IntegratorKind::ExplicitEuler;
+		IntegratorKind integrator = IntegratorKind::ImexAdi;
 		BcKind bc = BcKind::Periodic;
 		bool displayV = false; // Whether to visualize v (biomass/inhibitor) instead of u
 	};
