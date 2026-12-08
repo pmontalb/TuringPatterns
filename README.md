@@ -1,6 +1,6 @@
 # TuringPatterns
 
-A modern C++20 **2D & 3D biomathematical reaction-diffusion and pattern-formation laboratory**, built on [`PdeFiniteDifferenceSolver`](PdeFiniteDifferenceSolver), [`LinearAlgebra`](PdeFiniteDifferenceSolver/submodules/LinearAlgebra), and [`ImVis`](PdeFiniteDifferenceSolver/submodules/imvis).
+A modern C++20 **2D & 3D biomathematical reaction-diffusion and pattern-formation laboratory**, built on [`PdeFiniteDifferenceSolver`](submodules/PdeFiniteDifferenceSolver), [`LinearAlgebra`](submodules/PdeFiniteDifferenceSolver/submodules/LinearAlgebra), and [`ImVis`](submodules/PdeFiniteDifferenceSolver/submodules/imvis).
 
 Implements **14 peer-reviewed biomathematical models** (with **30+ curated biological presets**) using **IMEX-ADI** (unconditionally stable implicit diffusion via tridiagonal ADI sweeps), **RK4**, and **Explicit Euler** time integration.
 
@@ -27,6 +27,28 @@ Implements **14 peer-reviewed biomathematical models** (with **30+ curated biolo
 | :---: | :---: |
 | ![Swift-Hohenberg Fingerprints](docs/images/swift_hohenberg_fingerprints.png) | ![3D Turing Volume](docs/images/turing_3d_volume.png) |
 | *4th-order dermal ridge morphogenesis & buckling labyrinths.* | *3D spinodal/Turing morphogenesis rendered with orthogonal slices and GPU ray-marched volume.* |
+
+### Animated Gallery (All 14 Models + 3D Volume)
+
+| Gray-Scott (Coral) | Brusselator (Spots) | Schnakenberg (Spots) |
+| :---: | :---: | :---: |
+| ![Gray-Scott Coral GIF](docs/images/gray_scott_coral.gif) | ![Brusselator Spots GIF](docs/images/brusselator_spots.gif) | ![Schnakenberg Spots GIF](docs/images/schnakenberg_spots.gif) |
+
+| Thomas (Spots) | FitzHugh-Nagumo (Labyrinth) | Gierer-Meinhardt (Rosettes) |
+| :---: | :---: | :---: |
+| ![Thomas Spots GIF](docs/images/thomas_spots.gif) | ![FitzHugh-Nagumo Labyrinth GIF](docs/images/fitzhugh_nagumo_labyrinth.gif) | ![Gierer-Meinhardt Rosettes GIF](docs/images/gierer_meinhardt_rosettes.gif) |
+
+| Lengyel-Epstein (CIMA) | BVAM (Fish Skin) | Barkley (Cardiac Spiral) |
+| :---: | :---: | :---: |
+| ![Lengyel-Epstein CIMA GIF](docs/images/lengyel_epstein_cima.gif) | ![BVAM Fish Skin GIF](docs/images/bvam_fish_skin.gif) | ![Barkley Cardiac Spiral GIF](docs/images/barkley_cardiac_spiral.gif) |
+
+| Oregonator (BZ Spirals) | Klausmeier (Tiger Bush) | Mimura-Murray (Plankton) |
+| :---: | :---: | :---: |
+| ![Oregonator BZ Spirals GIF](docs/images/oregonator_bz_spirals.gif) | ![Klausmeier Tiger Bush GIF](docs/images/klausmeier_tiger_bush.gif) | ![Mimura-Murray Plankton GIF](docs/images/mimura_murray_plankton.gif) |
+
+| Swift-Hohenberg (Fingerprints) | Cahn-Hilliard (Spinodal) | 3D Turing Volume (`Slice3D` & `VolShow`) |
+| :---: | :---: | :---: |
+| ![Swift-Hohenberg Fingerprints GIF](docs/images/swift_hohenberg_fingerprints.gif) | ![Cahn-Hilliard Spinodal GIF](docs/images/cahn_hilliard_spinodal.gif) | ![3D Turing Volume GIF](docs/images/turing_3d_volume.gif) |
 
 ---
 
@@ -60,8 +82,11 @@ cmake --build --preset clang-release -j
 ctest --test-dir cmake-build-clang-release --output-on-failure
 
 # Launch interactive 2D / 3D ImVis laboratory
-./cmake-build-clang-release/TuringViewer
+./cmake-build-clang-release/bin/TuringViewer
 
 # Capture all 8 README showcase screenshots offscreen (no GUI popup)
-./cmake-build-clang-release/TuringViewer --capture-docs docs/images
+./cmake-build-clang-release/bin/TuringViewer --capture-docs docs/images
+
+# Capture animated GIFs for all 14 models + 3D volume offscreen
+./cmake-build-clang-release/bin/TuringViewer --capture-gifs docs/images
 ```

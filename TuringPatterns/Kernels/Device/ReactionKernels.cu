@@ -123,7 +123,7 @@ namespace tp::device::kernel
 
 		template<typename RealT>
 		__global__ void AddReactionKernel(RealT* const __restrict__ outU, RealT* const __restrict__ outV, const RealT* const __restrict__ inU,
-										  const RealT* const __restrict__ inV, const std::size_t n, const ModelParams params, const RealT scale) noexcept
+										  const RealT* const __restrict__ inV, const std::size_t n, const ModelParams params, const RealT scale)
 		{
 			const std::size_t i = static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
 			if (i < n)
@@ -138,7 +138,7 @@ namespace tp::device::kernel
 
 		template<typename RealT>
 		__global__ void SwiftHohenbergKernel(RealT* const __restrict__ outU, const RealT* const __restrict__ inU, const RealT* const __restrict__ lapU,
-											 const std::size_t n, const RealT r, const RealT g, const RealT k0) noexcept
+											 const std::size_t n, const RealT r, const RealT g, const RealT k0)
 		{
 			const std::size_t i = static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
 			if (i < n)
@@ -151,7 +151,7 @@ namespace tp::device::kernel
 		}
 
 		template<typename RealT>
-		__global__ void CahnHilliardMuKernel(RealT* const __restrict__ mu, const RealT* const __restrict__ inU, const std::size_t n) noexcept
+		__global__ void CahnHilliardMuKernel(RealT* const __restrict__ mu, const RealT* const __restrict__ inU, const std::size_t n)
 		{
 			const std::size_t i = static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
 			if (i < n)
@@ -162,27 +162,30 @@ namespace tp::device::kernel
 		}
 	}	 // namespace
 
-	template<std::floating_point RealT>
+	template<typename RealT>
 	void AddReaction2Species(RealT* const __restrict outU, RealT* const __restrict outV, const RealT* const __restrict inU, const RealT* const __restrict inV,
 							 const std::size_t n, const ModelParams& params, const RealT scale) noexcept
 	{
+		static_assert(std::floating_point<RealT>);
 		constexpr unsigned int block = 256;
 		const unsigned int grid = static_cast<unsigned int>((n + block - 1) / block);
 		AddReactionKernel<RealT><<<grid, block>>>(outU, outV, inU, inV, n, params, scale);
 	}
 
-	template<std::floating_point RealT>
+	template<typename RealT>
 	void ApplySwiftHohenbergNonlin(RealT* const __restrict outU, const RealT* const __restrict inU, const RealT* const __restrict lapU, const std::size_t n,
 								   const RealT r, const RealT g, const RealT k0) noexcept
 	{
+		static_assert(std::floating_point<RealT>);
 		constexpr unsigned int block = 256;
 		const unsigned int grid = static_cast<unsigned int>((n + block - 1) / block);
 		SwiftHohenbergKernel<RealT><<<grid, block>>>(outU, inU, lapU, n, r, g, k0);
 	}
 
-	template<std::floating_point RealT>
+	template<typename RealT>
 	void AddCahnHilliardChemicalPotential(RealT* const __restrict mu, const RealT* const __restrict inU, const std::size_t n) noexcept
 	{
+		static_assert(std::floating_point<RealT>);
 		constexpr unsigned int block = 256;
 		const unsigned int grid = static_cast<unsigned int>((n + block - 1) / block);
 		CahnHilliardMuKernel<RealT><<<grid, block>>>(mu, inU, n);

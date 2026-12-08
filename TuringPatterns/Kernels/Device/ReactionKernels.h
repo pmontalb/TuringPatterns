@@ -9,15 +9,15 @@
 
 namespace tp::device::kernel
 {
-	template<std::floating_point RealT>
+	template<typename RealT>
 	void AddReaction2Species(RealT* const __restrict outU, RealT* const __restrict outV, const RealT* const __restrict inU, const RealT* const __restrict inV,
 							 std::size_t n, const ModelParams& params, RealT scale) noexcept;
 
-	template<std::floating_point RealT>
+	template<typename RealT>
 	void ApplySwiftHohenbergNonlin(RealT* const __restrict outU, const RealT* const __restrict inU, const RealT* const __restrict lapU, std::size_t n, RealT r, RealT g,
 								   RealT k0) noexcept;
 
-	template<std::floating_point RealT>
+	template<typename RealT>
 	void AddCahnHilliardChemicalPotential(RealT* const __restrict mu, const RealT* const __restrict inU, std::size_t n) noexcept;
 
 	extern template void AddReaction2Species<float>(float* const __restrict, float* const __restrict, const float* const __restrict, const float* const __restrict,

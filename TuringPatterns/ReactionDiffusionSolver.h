@@ -20,12 +20,12 @@
 namespace tp
 {
 	// Custom 4th-order single-field PDE problem (Swift-Hohenberg / Cahn-Hilliard) conforming to pde::Solver's Problem concept.
-	template<std::size_t DimT, std::floating_point RealT, la::Provider ProviderT>
+	template<std::size_t DimT, std::floating_point RealT, la::MemoryDomain DomainT>
 	struct FourthOrderPatternPde
 	{
 		using RealType = RealT;
 		static constexpr std::size_t dimensions = DimT;
-		static constexpr la::Provider provider = ProviderT;
+		static constexpr la::MemoryDomain provider = DomainT;
 		static constexpr std::size_t timeOrder = 1;
 
 		pde::Grid<DimT, RealT> grid {};
@@ -33,13 +33,13 @@ namespace tp
 		ModelParams params {};
 	};
 
-	template<typename SpaceSchemeT, std::size_t DimT, std::floating_point RealT, la::Provider ProviderT>
-	inline void EvaluateRhs(auto&& rhs, const auto& u, const FourthOrderPatternPde<DimT, RealT, ProviderT>& problem,
-							pde::SpatialScratch<DimT, RealT, ProviderT>& scratch) noexcept
+	template<typename SpaceSchemeT, std::size_t DimT, std::floating_point RealT, la::MemoryDomain DomainT>
+	inline void EvaluateRhs(auto&& rhs, const auto& u, const FourthOrderPatternPde<DimT, RealT, DomainT>& problem,
+							pde::SpatialScratch<DimT, RealT, DomainT>& scratch) noexcept
 	{
-		auto lapBuf = pde::MakeZeroField<ProviderT>(problem.grid);
-		auto flatOut = pde::AsFlatVectorView<DimT, RealT, ProviderT>(rhs);
-		const auto flatIn = pde::AsConstFlatVectorView<DimT, RealT, ProviderT>(u);
+		auto lapBuf = pde::MakeZeroField<DomainT>(problem.grid);
+		auto flatOut = pde::AsFlatVectorView<DimT, RealT, DomainT>(rhs);
+		const auto flatIn = pde::AsConstFlatVectorView<DimT, RealT, DomainT>(u);
 		const std::size_t total = flatIn.Size();
 
 		if (problem.params.kind == ModelKind::SwiftHohenberg)
@@ -49,11 +49,11 @@ namespace tp
 			const RealT k0 = static_cast<RealT>(problem.params.p3);
 			pde::EvaluateDiffusionRhs<pde::Central2, false>(lapBuf, u, problem.grid, static_cast<RealT>(1), problem.bc, scratch);
 			pde::EvaluateDiffusionRhs<pde::Central2, false>(rhs, lapBuf, problem.grid, static_cast<RealT>(-1), problem.bc, scratch);
-			if constexpr (la::OnHost<ProviderT>())
+			if constexpr (la::OnHost<DomainT>())
 			{
 				const RealT k02 = k0 * k0;
 				const RealT k04 = k02 * k02;
-				const auto flatLap = pde::AsConstFlatVectorView<DimT, RealT, ProviderT>(lapBuf);
+				const auto flatLap = pde::AsConstFlatVectorView<DimT, RealT, DomainT>(lapBuf);
 				for (std::size_t i = 0; i < total; ++i)
 				{
 					const RealT ui = flatIn[i];
@@ -72,9 +72,9 @@ namespace tp
 			const RealT mobility = static_cast<RealT>(problem.params.p1);
 			const RealT eps = static_cast<RealT>(problem.params.p2);
 			pde::EvaluateDiffusionRhs<pde::Central2, false>(lapBuf, u, problem.grid, -(eps * eps), problem.bc, scratch);
-			if constexpr (la::OnHost<ProviderT>())
+			if constexpr (la::OnHost<DomainT>())
 			{
-				auto flatMu = pde::AsFlatVectorView<DimT, RealT, ProviderT>(lapBuf);
+				auto flatMu = pde::AsFlatVectorView<DimT, RealT, DomainT>(lapBuf);
 				for (std::size_t i = 0; i < total; ++i)
 				{
 					const RealT ui = flatIn[i];
@@ -94,20 +94,20 @@ namespace tp
 	// Unified 2D / 3D Reaction-Diffusion & 4th-Order Pattern Solver.
 	// Delegates 100% of diffusion, advection, ADI, RK4, and Explicit Euler PDE stepping directly to pde::Solver
 	// from PdeFiniteDifferenceSolver via Strang operator splitting (reaction/2 -> pde::Solver -> reaction/2).
-	template<std::size_t DimT, std::floating_point RealT = double, la::Provider ProviderT = la::defaultProvider>
+	template<std::size_t DimT, std::floating_point RealT = double, la::MemoryDomain DomainT = la::defaultMemoryDomain>
 		requires (DimT == 2 || DimT == 3)
 	class ReactionDiffusionSolver
 	{
 	public:
 		using RealType = RealT;
 		static constexpr std::size_t dimensions = DimT;
-		static constexpr la::Provider provider = ProviderT;
-		using Field = pde::FieldStorageT<DimT, RealT, ProviderT>;
-		using HostField = pde::FieldStorageT<DimT, RealT, la::host::defaultHostProvider>;
+		static constexpr la::MemoryDomain provider = DomainT;
+		using Field = pde::FieldStorageT<DimT, RealT, DomainT>;
+		using HostField = pde::FieldStorageT<DimT, RealT, la::host::defaultHostDomain>;
 
-		using AdvDiffPdeT = pde::AdvectionDiffusionPde<DimT, RealT, ProviderT>;
-		using ParabolicPdeT = pde::ParabolicPde<DimT, RealT, ProviderT>;
-		using FourthPdeT = FourthOrderPatternPde<DimT, RealT, ProviderT>;
+		using AdvDiffPdeT = pde::AdvectionDiffusionPde<DimT, RealT, DomainT>;
+		using ParabolicPdeT = pde::ParabolicPde<DimT, RealT, DomainT>;
+		using FourthPdeT = FourthOrderPatternPde<DimT, RealT, DomainT>;
 		using AdvDiffSpaceT = pde::SplitSpaceScheme<pde::Upwind1, pde::Central2>;
 
 		void Initialize(const ModelParams& params, const std::array<std::size_t, DimT>& counts, const std::uint64_t seedVal = 42)
@@ -134,8 +134,8 @@ namespace tp
 				_bc = pde::BoundarySet<DimT, RealT>::All(pde::BoundaryCondition<RealT>::Neumann(0));
 			}
 
-			_u = pde::MakeZeroField<ProviderT>(_grid);
-			_v = pde::MakeZeroField<ProviderT>(_grid);
+			_u = pde::MakeZeroField<DomainT>(_grid);
+			_v = pde::MakeZeroField<DomainT>(_grid);
 			SeedFields(seedVal);
 			RebuildPdeSolvers();
 		}
@@ -178,10 +178,10 @@ namespace tp
 
 		void PerturbCenter(const double radiusFrac = 0.08, const double strength = 0.5) noexcept
 		{
-			if constexpr (la::OnHost<ProviderT>() && DimT == 2)
+			if constexpr (la::OnHost<DomainT>() && DimT == 2)
 			{
-				auto flatU = pde::AsFlatVectorView<DimT, RealT, ProviderT>(_u);
-				auto flatV = pde::AsFlatVectorView<DimT, RealT, ProviderT>(_v);
+				auto flatU = pde::AsFlatVectorView<DimT, RealT, DomainT>(_u);
+				auto flatV = pde::AsFlatVectorView<DimT, RealT, DomainT>(_v);
 				const std::size_t nx = _counts[0];
 				const std::size_t ny = _counts[1];
 				const double cx = 0.5 * static_cast<double>(nx);
@@ -245,9 +245,9 @@ namespace tp
 			if (_params.du > 0.0 || (meta.hasAdvection && std::abs(_params.advectionX) > 1e-12))
 			{
 				const AdvDiffPdeT probU { .grid = _grid, .velocity = velU, .diffusion = static_cast<RealT>(_params.du), .bc = _bc };
-				if (_params.integrator == IntegratorKind::ImexAdi && la::OnHost<ProviderT>())
+				if (_params.integrator == IntegratorKind::ImexAdi && la::OnHost<DomainT>())
 					_adiAdvDiffU = std::make_unique<pde::Solver<AdvDiffPdeT, AdvDiffSpaceT, pde::HundsdorferVerwerAdi>>(probU);
-				else if (_params.integrator == IntegratorKind::Rk4 || !la::OnHost<ProviderT>())
+				else if (_params.integrator == IntegratorKind::Rk4 || !la::OnHost<DomainT>())
 					_rk4AdvDiffU = std::make_unique<pde::Solver<AdvDiffPdeT, AdvDiffSpaceT, pde::Rk4>>(probU);
 				else
 					_eulerAdvDiffU = std::make_unique<pde::Solver<AdvDiffPdeT, AdvDiffSpaceT, pde::ExplicitEuler>>(probU);
@@ -256,9 +256,9 @@ namespace tp
 			if (!meta.singleField && _params.dv > 0.0)
 			{
 				const ParabolicPdeT probV { .grid = _grid, .diffusion = static_cast<RealT>(_params.dv), .bc = _bc };
-				if (_params.integrator == IntegratorKind::ImexAdi && la::OnHost<ProviderT>())
+				if (_params.integrator == IntegratorKind::ImexAdi && la::OnHost<DomainT>())
 					_adiDiffV = std::make_unique<pde::Solver<ParabolicPdeT, pde::Central2, pde::HundsdorferVerwerAdi>>(probV);
-				else if (_params.integrator == IntegratorKind::Rk4 || !la::OnHost<ProviderT>())
+				else if (_params.integrator == IntegratorKind::Rk4 || !la::OnHost<DomainT>())
 					_rk4DiffV = std::make_unique<pde::Solver<ParabolicPdeT, pde::Central2, pde::Rk4>>(probV);
 				else
 					_eulerDiffV = std::make_unique<pde::Solver<ParabolicPdeT, pde::Central2, pde::ExplicitEuler>>(probV);
@@ -287,11 +287,11 @@ namespace tp
 
 		void StepLocalReaction(const RealT dt) noexcept
 		{
-			auto flatU = pde::AsFlatVectorView<DimT, RealT, ProviderT>(_u);
-			auto flatV = pde::AsFlatVectorView<DimT, RealT, ProviderT>(_v);
+			auto flatU = pde::AsFlatVectorView<DimT, RealT, DomainT>(_u);
+			auto flatV = pde::AsFlatVectorView<DimT, RealT, DomainT>(_v);
 			const std::size_t total = flatU.Size();
 
-			if constexpr (la::OnHost<ProviderT>())
+			if constexpr (la::OnHost<DomainT>())
 			{
 				const double h = static_cast<double>(dt);
 				for (std::size_t i = 0; i < total; ++i)
@@ -318,10 +318,10 @@ namespace tp
 			std::uniform_real_distribution<double> uni(-1.0, 1.0);
 			const auto [uEq, vEq] = ComputeSteadyState(_params);
 
-			HostField hostU = pde::MakeZeroField<la::host::defaultHostProvider>(_grid);
-			HostField hostV = pde::MakeZeroField<la::host::defaultHostProvider>(_grid);
-			auto flatU = pde::AsFlatVectorView<DimT, RealT, la::host::defaultHostProvider>(hostU);
-			auto flatV = pde::AsFlatVectorView<DimT, RealT, la::host::defaultHostProvider>(hostV);
+			HostField hostU = pde::MakeZeroField<la::host::defaultHostDomain>(_grid);
+			HostField hostV = pde::MakeZeroField<la::host::defaultHostDomain>(_grid);
+			auto flatU = pde::AsFlatVectorView<DimT, RealT, la::host::defaultHostDomain>(hostU);
+			auto flatV = pde::AsFlatVectorView<DimT, RealT, la::host::defaultHostDomain>(hostV);
 			const std::size_t total = flatU.Size();
 
 			for (std::size_t idx = 0; idx < total; ++idx)
@@ -453,7 +453,7 @@ namespace tp
 				}
 			}
 
-			if constexpr (la::OnHost<ProviderT>())
+			if constexpr (la::OnHost<DomainT>())
 			{
 				_u = std::move(hostU);
 				_v = std::move(hostV);

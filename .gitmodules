@@ -2,5 +2,5 @@
 	path = cmake
 	url = git@github.com:pmontalb/CmakeUtilities.git
 [submodule "PdeFiniteDifferenceSolver"]
-	path = PdeFiniteDifferenceSolver
+	path = submodules/PdeFiniteDifferenceSolver
 	url = git@github.com:pmontalb/PdeFiniteDifferenceSolver.git

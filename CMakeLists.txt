@@ -24,7 +24,7 @@ set(PDE_BUILD_APPS OFF CACHE BOOL "" FORCE)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/All.cmake)
 
-add_subdirectory(PdeFiniteDifferenceSolver EXCLUDE_FROM_ALL)
+add_subdirectory(submodules/PdeFiniteDifferenceSolver EXCLUDE_FROM_ALL)
 
 add_library(TuringPatternsLib INTERFACE)
 target_include_directories(TuringPatternsLib INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})

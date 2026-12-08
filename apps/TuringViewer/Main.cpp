@@ -29,7 +29,7 @@ namespace
 		"3D Cahn-Hilliard Spinodal Foam"
 	};
 
-	constexpr auto viewerProvider = la::host::defaultHostProvider;
+	constexpr auto viewerProvider = la::host::defaultHostDomain;
 
 	struct State2D
 	{
@@ -187,6 +187,7 @@ namespace
 int main(const int argc, char** const argv)
 {
 	bool captureDocs = false;
+	bool captureGifs = false;
 	std::filesystem::path captureDir = "docs/images";
 	for (int i = 1; i < argc; ++i)
 	{
@@ -197,16 +198,23 @@ int main(const int argc, char** const argv)
 			if (i + 1 < argc && argv[i + 1][0] != '-')
 				captureDir = argv[++i];
 		}
+		else if (arg == "--capture-gifs")
+		{
+			captureGifs = true;
+			if (i + 1 < argc && argv[i + 1][0] != '-')
+				captureDir = argv[++i];
+		}
 	}
 
-	if (captureDocs)
+	const bool offscreenCapture = captureDocs || captureGifs;
+	if (offscreenCapture)
 		std::filesystem::create_directories(captureDir);
 
 	ImVis::App app({ .title = "TuringPatterns - Biomathematical Reaction-Diffusion Lab (2D / 3D)",
-					 .width = captureDocs ? 1440 : 1680,
-					 .height = captureDocs ? 840 : 980,
-					 .vsync = !captureDocs,
-					 .visible = !captureDocs });
+					 .width = captureGifs ? 1200 : (captureDocs ? 1440 : 1680),
+					 .height = captureGifs ? 700 : (captureDocs ? 840 : 980),
+					 .vsync = !offscreenCapture,
+					 .visible = !offscreenCapture });
 	if (!app.IsValid())
 		return 1;
 
@@ -228,8 +236,9 @@ int main(const int argc, char** const argv)
 	state3D.LoadPreset(4); // 3D Cahn-Hilliard Spinodal Foam
 
 	int activeTab = 0;
-	bool playing = !captureDocs;
+	bool playing = !offscreenCapture;
 	int stepsPerFrame = 8;
+	int gifFps = 20;
 	bool showContours = false;
 	ImVis::Colormap cmap = ImVis::Colormap::Jet;
 	std::string exportStatus {};
@@ -255,8 +264,68 @@ int main(const int argc, char** const argv)
 	int docShotFrames = 0;
 	bool docShotPrepared = false;
 
+	struct GifShot
+	{
+		int tabIndex;
+		std::size_t presetIdx;
+		ImVis::Colormap colormap;
+		std::string filename;
+		int warmupOverride;
+		int totalFrames;
+		int stepsPerFrame;
+	};
+	const std::array<GifShot, 15> gifShots {
+		GifShot { 0, 1, ImVis::Colormap::Magma, "gray_scott_coral.gif", 220, 40, 14 },
+		GifShot { 0, 5, ImVis::Colormap::Viridis, "brusselator_spots.gif", 120, 40, 10 },
+		GifShot { 0, 7, ImVis::Colormap::Plasma, "schnakenberg_spots.gif", 120, 40, 10 },
+		GifShot { 0, 9, ImVis::Colormap::Viridis, "thomas_spots.gif", 120, 40, 10 },
+		GifShot { 0, 11, ImVis::Colormap::Inferno, "fitzhugh_nagumo_labyrinth.gif", 100, 40, 10 },
+		GifShot { 0, 14, ImVis::Colormap::Inferno, "gierer_meinhardt_rosettes.gif", 120, 40, 10 },
+		GifShot { 0, 15, ImVis::Colormap::Viridis, "lengyel_epstein_cima.gif", 120, 40, 10 },
+		GifShot { 0, 19, ImVis::Colormap::Parula, "bvam_fish_skin.gif", 120, 40, 10 },
+		GifShot { 0, 20, ImVis::Colormap::Plasma, "barkley_cardiac_spiral.gif", -1, 40, 8 },
+		GifShot { 0, 22, ImVis::Colormap::Turbo, "oregonator_bz_spirals.gif", -1, 40, 8 },
+		GifShot { 0, 24, ImVis::Colormap::Viridis, "klausmeier_tiger_bush.gif", -1, 40, 8 },
+		GifShot { 0, 26, ImVis::Colormap::Parula, "mimura_murray_plankton.gif", 120, 40, 10 },
+		GifShot { 0, 27, ImVis::Colormap::CoolWarm, "swift_hohenberg_fingerprints.gif", 80, 40, 8 },
+		GifShot { 0, 29, ImVis::Colormap::Jet, "cahn_hilliard_spinodal.gif", 40, 40, 10 },
+		GifShot { 1, 4, ImVis::Colormap::Inferno, "turing_3d_volume.gif", 80, 30, 2 }
+	};
+	std::size_t gifShotIdx = 0;
+	int gifWarmupFrames = 0;
+	std::size_t gifLastRecordedCount = 0;
+	bool gifShotPrepared = false;
+
 	app.Run([&](const ImVis::FrameContext&)
 	{
+		const auto toggleGifRecording = [&]()
+		{
+			if (app.IsRecording())
+			{
+				const std::size_t frames = app.RecordedFrameCount();
+				app.StopRecording();
+				exportStatus = std::format("Saved turing_pattern.gif ({} frames)", frames);
+			}
+			else
+			{
+				app.StartRecording("turing_pattern.gif", gifFps);
+				exportStatus = "Recording turing_pattern.gif...";
+			}
+		};
+
+		if (!offscreenCapture)
+		{
+			if (ImVis::IsShortcutPressed(ImGuiKey_S))
+			{
+				app.RequestScreenshot("turing_pattern.png");
+				exportStatus = "Saved turing_pattern.png";
+			}
+			if (ImVis::IsShortcutPressed(ImGuiKey_R) || ImGui::IsKeyPressed(ImGuiKey_F9, false))
+			{
+				toggleGifRecording();
+			}
+		}
+
 		if (captureDocs && docShotIdx < docShots.size() && !docShotPrepared)
 		{
 			const auto& shot = docShots[docShotIdx];
@@ -283,7 +352,40 @@ int main(const int argc, char** const argv)
 			docShotFrames = 0;
 		}
 
-		const int forcedTab = (captureDocs && docShotIdx < docShots.size()) ? docShots[docShotIdx].tabIndex : -1;
+		if (captureGifs && gifShotIdx < gifShots.size() && !gifShotPrepared)
+		{
+			const auto& shot = gifShots[gifShotIdx];
+			activeTab = shot.tabIndex;
+			cmap = shot.colormap;
+			if (shot.tabIndex == 0)
+			{
+				selectedPreset = shot.presetIdx;
+				state2D.gridN = 112;
+				state2D.autoScale = true;
+				state2D.showSurface = false;
+				state2D.ApplyPreset(presets[selectedPreset]);
+				const int warmup = (shot.warmupOverride >= 0) ? shot.warmupOverride : presets[selectedPreset].warmupSteps;
+				for (int s = 0; s < warmup; ++s)
+					state2D.StepOnce();
+			}
+			else
+			{
+				state3D.gridN = 28;
+				state3D.LoadPreset(shot.presetIdx);
+				const int warmup = (shot.warmupOverride >= 0) ? shot.warmupOverride : 80;
+				for (int s = 0; s < warmup; ++s)
+					state3D.StepOnce();
+			}
+			gifShotPrepared = true;
+			gifWarmupFrames = 0;
+			gifLastRecordedCount = 0;
+		}
+
+		int forcedTab = -1;
+		if (captureDocs && docShotIdx < docShots.size())
+			forcedTab = docShots[docShotIdx].tabIndex;
+		else if (captureGifs && gifShotIdx < gifShots.size())
+			forcedTab = gifShots[gifShotIdx].tabIndex;
 
 		ImVis::MainMenuBar([&]()
 		{
@@ -293,6 +395,10 @@ int main(const int argc, char** const argv)
 				{
 					app.RequestScreenshot("turing_pattern.png");
 					exportStatus = "Saved turing_pattern.png";
+				}
+				if (ImVis::MenuItem(app.IsRecording() ? "Stop GIF Recording" : "Record GIF (turing_pattern.gif)", "Ctrl+R / F9"))
+				{
+					toggleGifRecording();
 				}
 				ImVis::Separator();
 				if (ImVis::MenuItem("Quit", "Alt+F4"))
@@ -433,6 +539,11 @@ int main(const int argc, char** const argv)
 			ImVis::ColormapPicker("Colormap", cmap);
 			ImVis::Checkbox("Overlay Contours", showContours);
 
+			ImVis::SeparatorText("Export");
+			ImVis::Slider("GIF FPS", gifFps, 5, 60);
+			if (ImVis::Button(app.IsRecording() ? "Stop GIF Recording (Ctrl+R)" : "Record GIF (Ctrl+R)"))
+				toggleGifRecording();
+
 			if (!exportStatus.empty())
 			{
 				ImVis::Separator();
@@ -569,6 +680,56 @@ int main(const int argc, char** const argv)
 				docShotFrames = 0;
 			}
 			else if (docShotIdx >= docShots.size() && docShotFrames >= 2)
+			{
+				app.RequestClose();
+			}
+		}
+
+		if (captureGifs)
+		{
+			if (gifShotIdx < gifShots.size() && gifShotPrepared)
+			{
+				const auto& shot = gifShots[gifShotIdx];
+				if (!app.IsRecording())
+				{
+					++gifWarmupFrames;
+					if (gifWarmupFrames >= 4)
+					{
+						const auto outPath = captureDir / shot.filename;
+						std::printf("Recording %s (%d frames)...\n", outPath.string().c_str(), shot.totalFrames);
+						std::fflush(stdout);
+						app.StartRecording(outPath, gifFps);
+						gifLastRecordedCount = 0;
+						gifWarmupFrames = 0;
+					}
+				}
+				else
+				{
+					const std::size_t recCount = app.RecordedFrameCount();
+					if (static_cast<int>(recCount) >= shot.totalFrames)
+					{
+						app.StopRecording();
+						std::printf("Saved %s (%zu frames)\n", (captureDir / shot.filename).string().c_str(), recCount);
+						std::fflush(stdout);
+						++gifShotIdx;
+						gifShotPrepared = false;
+						gifLastRecordedCount = 0;
+						gifWarmupFrames = 0;
+					}
+					else if (recCount > gifLastRecordedCount)
+					{
+						gifLastRecordedCount = recCount;
+						for (int s = 0; s < shot.stepsPerFrame; ++s)
+						{
+							if (shot.tabIndex == 0)
+								state2D.StepOnce();
+							else
+								state3D.StepOnce();
+						}
+					}
+				}
+			}
+			else if (gifShotIdx >= gifShots.size())
 			{
 				app.RequestClose();
 			}

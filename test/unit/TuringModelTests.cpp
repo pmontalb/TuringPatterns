@@ -11,7 +11,7 @@
 
 namespace
 {
-	constexpr auto hostProv = la::host::defaultHostProvider;
+	constexpr auto hostProv = la::host::defaultHostDomain;
 
 	[[nodiscard]] double FieldSpread(const la::Matrix<double, hostProv>& field) noexcept
 	{
