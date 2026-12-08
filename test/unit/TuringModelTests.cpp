@@ -2,6 +2,10 @@
 #include "TuringPatterns/Presets.h"
 #include "TuringPatterns/ReactionDiffusionSolver.h"
 
+#ifdef TP_USE_CUDA
+	#include <cuda_runtime.h>
+#endif
+
 #include <gtest/gtest.h>
 
 #include <cctype>
@@ -215,4 +219,37 @@ namespace
 			solverFloat.Step();
 		EXPECT_TRUE(std::isfinite(solverFloat.V()(12, 12)));
 	}
+
+#ifdef TP_USE_CUDA
+	TEST(TuringModelTests, DeviceVsHostParityAllPresets)
+	{
+		const auto presets = tp::BuildAllPresets();
+		for (const auto& pr : presets)
+		{
+			SCOPED_TRACE(pr.name);
+			tp::ReactionDiffusionSolver<2, double, hostProv> hostSolver {};
+			tp::ReactionDiffusionSolver<2, double, la::MemoryDomain::Device> devSolver {};
+			hostSolver.Initialize(pr.params, { 24, 24 }, 42);
+			devSolver.Initialize(pr.params, { 24, 24 }, 42);
+
+			for (int s = 0; s < 15; ++s)
+			{
+				hostSolver.Step();
+				devSolver.Step();
+			}
+
+			la::Matrix<double, hostProv> devU(24, 24);
+			la::Matrix<double, hostProv> devV(24, 24);
+			EXPECT_EQ(cudaMemcpy2D(devU.Data(), devU.LeadingDimension() * sizeof(double), devSolver.U().Data(),
+								 devSolver.U().LeadingDimension() * sizeof(double), 24 * sizeof(double), 24, cudaMemcpyDeviceToHost),
+					  cudaSuccess);
+			EXPECT_EQ(cudaMemcpy2D(devV.Data(), devV.LeadingDimension() * sizeof(double), devSolver.V().Data(),
+								 devSolver.V().LeadingDimension() * sizeof(double), 24 * sizeof(double), 24, cudaMemcpyDeviceToHost),
+					  cudaSuccess);
+
+			EXPECT_LT(pde::LInfError(hostSolver.U(), devU), 1e-9);
+			EXPECT_LT(pde::LInfError(hostSolver.V(), devV), 1e-9);
+		}
+	}
+#endif
 }	 // namespace

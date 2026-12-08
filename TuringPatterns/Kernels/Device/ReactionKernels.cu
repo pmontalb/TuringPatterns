@@ -128,11 +128,16 @@ namespace tp::device::kernel
 			const std::size_t i = static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
 			if (i < n)
 			{
-				RealT fu = 0;
-				RealT gv = 0;
-				EvalReactionDevice(params, inU[i], inV[i], fu, gv);
-				outU[i] += scale * fu;
-				outV[i] += scale * gv;
+				const RealT u0 = inU[i];
+				const RealT v0 = inV[i];
+				RealT f1 = 0;
+				RealT g1 = 0;
+				EvalReactionDevice(params, u0, v0, f1, g1);
+				RealT f2 = 0;
+				RealT g2 = 0;
+				EvalReactionDevice(params, u0 + RealT { 0.5 } * scale * f1, v0 + RealT { 0.5 } * scale * g1, f2, g2);
+				outU[i] = u0 + scale * f2;
+				outV[i] = v0 + scale * g2;
 			}
 		}
 

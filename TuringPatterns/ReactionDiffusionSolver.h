@@ -1,6 +1,10 @@
 #pragma once
 
 #include "Kernels/Device/ReactionKernels.h"
+
+#ifdef TP_USE_CUDA
+	#include <cuda_runtime.h>
+#endif
 #include "Models.h"
 
 #include <LinearAlgebra.h>
@@ -245,9 +249,9 @@ namespace tp
 			if (_params.du > 0.0 || (meta.hasAdvection && std::abs(_params.advectionX) > 1e-12))
 			{
 				const AdvDiffPdeT probU { .grid = _grid, .velocity = velU, .diffusion = static_cast<RealT>(_params.du), .bc = _bc };
-				if (_params.integrator == IntegratorKind::ImexAdi && la::OnHost<DomainT>())
+				if (_params.integrator == IntegratorKind::ImexAdi)
 					_adiAdvDiffU = std::make_unique<pde::Solver<AdvDiffPdeT, AdvDiffSpaceT, pde::HundsdorferVerwerAdi>>(probU);
-				else if (_params.integrator == IntegratorKind::Rk4 || !la::OnHost<DomainT>())
+				else if (_params.integrator == IntegratorKind::Rk4)
 					_rk4AdvDiffU = std::make_unique<pde::Solver<AdvDiffPdeT, AdvDiffSpaceT, pde::Rk4>>(probU);
 				else
 					_eulerAdvDiffU = std::make_unique<pde::Solver<AdvDiffPdeT, AdvDiffSpaceT, pde::ExplicitEuler>>(probU);
@@ -256,9 +260,9 @@ namespace tp
 			if (!meta.singleField && _params.dv > 0.0)
 			{
 				const ParabolicPdeT probV { .grid = _grid, .diffusion = static_cast<RealT>(_params.dv), .bc = _bc };
-				if (_params.integrator == IntegratorKind::ImexAdi && la::OnHost<DomainT>())
+				if (_params.integrator == IntegratorKind::ImexAdi)
 					_adiDiffV = std::make_unique<pde::Solver<ParabolicPdeT, pde::Central2, pde::HundsdorferVerwerAdi>>(probV);
-				else if (_params.integrator == IntegratorKind::Rk4 || !la::OnHost<DomainT>())
+				else if (_params.integrator == IntegratorKind::Rk4)
 					_rk4DiffV = std::make_unique<pde::Solver<ParabolicPdeT, pde::Central2, pde::Rk4>>(probV);
 				else
 					_eulerDiffV = std::make_unique<pde::Solver<ParabolicPdeT, pde::Central2, pde::ExplicitEuler>>(probV);
@@ -460,8 +464,29 @@ namespace tp
 			}
 			else
 			{
-				_u.CopyFrom(hostU);
-				_v.CopyFrom(hostV);
+#ifdef TP_USE_CUDA
+				if constexpr (DimT == 2)
+				{
+					cudaMemcpy2D(_u.Data(), _u.LeadingDimension() * sizeof(RealT), hostU.Data(), hostU.LeadingDimension() * sizeof(RealT),
+								 _counts[0] * sizeof(RealT), _counts[1], cudaMemcpyHostToDevice);
+					cudaMemcpy2D(_v.Data(), _v.LeadingDimension() * sizeof(RealT), hostV.Data(), hostV.LeadingDimension() * sizeof(RealT),
+								 _counts[0] * sizeof(RealT), _counts[1], cudaMemcpyHostToDevice);
+				}
+				else
+				{
+					for (std::size_t s = 0; s < _counts[2]; ++s)
+					{
+						auto dSliceU = _u.Slice(s);
+						const auto hSliceU = hostU.Slice(s);
+						cudaMemcpy2D(dSliceU.Data(), dSliceU.LeadingDimension() * sizeof(RealT), hSliceU.Data(),
+									 hSliceU.LeadingDimension() * sizeof(RealT), _counts[0] * sizeof(RealT), _counts[1], cudaMemcpyHostToDevice);
+						auto dSliceV = _v.Slice(s);
+						const auto hSliceV = hostV.Slice(s);
+						cudaMemcpy2D(dSliceV.Data(), dSliceV.LeadingDimension() * sizeof(RealT), hSliceV.Data(),
+									 hSliceV.LeadingDimension() * sizeof(RealT), _counts[0] * sizeof(RealT), _counts[1], cudaMemcpyHostToDevice);
+					}
+				}
+#endif
 			}
 		}
 
