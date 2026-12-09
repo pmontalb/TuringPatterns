@@ -1,0 +1,5 @@
+theme: jekyll-theme-midnight
+exclude:
+  - submodules
+  - cmake
+  - cmake-build-*
