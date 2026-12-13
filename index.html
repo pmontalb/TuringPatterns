@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TuringPatterns — 2D &amp; 3D Reaction-Diffusion Laboratory</title>
+  <meta name="description" content="TuringPatterns: Modern C++20 2D &amp; 3D biomathematical reaction-diffusion laboratory with 14 peer-reviewed models, IMEX-ADI, RK4, and GPU ray-marched volume rendering." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elevated: #0d1424;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-hover: rgba(56, 189, 248, 0.45);
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-3: #34d399;
+      --radius: 16px;
+      --max-w: 1140px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(56, 189, 248, 0.16), transparent),
+        radial-gradient(ellipse 60% 45% at 85% 20%, rgba(129, 140, 248, 0.12), transparent);
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(7, 11, 20, 0.75);
+      border-bottom: 1px solid var(--border);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .brand {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      font-size: 0.98rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .hero {
+      padding: 84px 0 56px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      font-size: clamp(2.4rem, 5vw, 3.6rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin-bottom: 20px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #f8fafc 0%, var(--accent) 55%, var(--accent-2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      max-width: 720px;
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101d;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.25);
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover { border-color: var(--border-hover); }
+
+    section { padding: 48px 0; }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .section-head h2 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .section-desc {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-hover);
+      box-shadow: 0 18px 40px rgba(2, 6, 23, 0.55);
+    }
+
+    .card-media {
+      aspect-ratio: 4 / 3;
+      background: #030712;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-body h3 {
+      font-size: 1.04rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .card-body p {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .table-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: rgba(13, 20, 36, 0.7);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    td strong { color: var(--text); }
+    td { color: var(--text-muted); }
+
+    pre {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.86rem;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 44px;
+      margin-top: 32px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    footer a:hover { color: var(--accent); }
+
+    @media (max-width: 960px) {
+      .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .gallery-grid { grid-template-columns: 1fr; }
+      .nav-links { gap: 16px; font-size: 0.84rem; }
+      .hero { padding: 56px 0 40px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <nav>
+        <a class="brand" href="https://pmontalb.github.io/">
+          <span class="brand-dot"></span>
+          <span>pmontalb / TuringPatterns</span>
+        </a>
+        <div class="nav-links">
+          <a href="#gallery">Gallery</a>
+          <a href="#models">Models</a>
+          <a href="#build">Build</a>
+          <a href="https://pmontalb.github.io/">Portfolio</a>
+          <a href="https://github.com/pmontalb/TuringPatterns" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge">C++20 &bull; IMEX-ADI &bull; 2D &amp; 3D Reaction-Diffusion</div>
+      <h1><span class="gradient-text">TuringPatterns</span></h1>
+      <p class="hero-sub">
+        A modern C++20 2D &amp; 3D biomathematical reaction-diffusion and pattern-formation laboratory
+        implementing 14 peer-reviewed models (30+ curated biological presets) using IMEX-ADI, RK4,
+        and GPU ray-marched volume rendering via PdeFiniteDifferenceSolver, LinearAlgebra, and ImVis.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/pmontalb/TuringPatterns" target="_blank" rel="noopener">View on GitHub</a>
+        <a class="btn btn-secondary" href="https://pmontalb.github.io/">&larr; Back to Portfolio</a>
+      </div>
+    </section>
+
+    <section id="gallery">
+      <div class="section-head">
+        <h2>Animated Gallery (`TuringViewer`)</h2>
+        <span class="section-desc">All 14 biomathematical models + 3D GPU volume rendering</span>
+      </div>
+
+      <div class="gallery-grid">
+        <article class="card">
+          <div class="card-media"><img src="docs/images/gray_scott_coral.gif" alt="Gray-Scott Coral" loading="lazy" /></div>
+          <div class="card-body"><h3>Gray-Scott (1993)</h3><p>Autocatalytic branching coral morphogenesis (F=0.0545, k=0.062).</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/brusselator_spots.gif" alt="Brusselator Spots" loading="lazy" /></div>
+          <div class="card-body"><h3>Brusselator (1968)</h3><p>Trimolecular chemical oscillator forming hexagonal spots and stripes.</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/schnakenberg_spots.gif" alt="Schnakenberg Spots" loading="lazy" /></div>
+          <div class="card-body"><h3>Schnakenberg (1979)</h3><p>Glycolysis &amp; activator-depleted morphogenesis producing leopard spots.</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/thomas_spots.gif" alt="Thomas Spots" loading="lazy" /></div>
+          <div class="card-body"><h3>Thomas (1975)</h3><p>Substrate-inhibited enzyme kinetics modeling mammalian coat patterns.</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/fitzhugh_nagumo_labyrinth.gif" alt="FitzHugh-Nagumo Labyrinth" loading="lazy" /></div>
+          <div class="card-body"><h3>FitzHugh-Nagumo (1961)</h3><p>Excitable nerve &amp; cardiac media generating labyrinths and spiral waves.</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/gierer_meinhardt_rosettes.gif" alt="Gierer-Meinhardt Rosettes" loading="lazy" /></div>
+          <div class="card-body"><h3>Gierer-Meinhardt (1972)</h3><p>Saturating activator-inhibitor morphogenesis (Hydra &amp; jaguar rosettes).</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/lengyel_epstein_cima.gif" alt="Lengyel-Epstein CIMA" loading="lazy" /></div>
+          <div class="card-body"><h3>Lengyel-Epstein (1991)</h3><p>First experimentally observed chemical Turing pattern (CIMA gel reactor).</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/bvam_fish_skin.gif" alt="BVAM Fish Skin" loading="lazy" /></div>
+          <div class="card-body"><h3>BVAM (1999)</h3><p>Quadratic symmetry breaking modeling pufferfish and zebrafish skin.</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/barkley_cardiac_spiral.gif" alt="Barkley Cardiac Spiral" loading="lazy" /></div>
+          <div class="card-body"><h3>Barkley (1991)</h3><p>Archimedean spiral wave dynamics in excitable cardiac tissue.</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/oregonator_bz_spirals.gif" alt="Oregonator BZ Spirals" loading="lazy" /></div>
+          <div class="card-body"><h3>Oregonator (1974)</h3><p>Belousov-Zhabotinsky chemical oscillator with counter-rotating spirals.</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/klausmeier_tiger_bush.gif" alt="Klausmeier Tiger Bush" loading="lazy" /></div>
+          <div class="card-body"><h3>Klausmeier (1999)</h3><p>Downhill water runoff advection creating migrating uphill vegetation bands.</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/mimura_murray_plankton.gif" alt="Mimura-Murray Plankton" loading="lazy" /></div>
+          <div class="card-body"><h3>Mimura-Murray (1978)</h3><p>Spatial prey-predator ecology producing plankton bloom patchiness.</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/swift_hohenberg_fingerprints.gif" alt="Swift-Hohenberg Fingerprints" loading="lazy" /></div>
+          <div class="card-body"><h3>Swift-Hohenberg (1977)</h3><p>4th-order dermal fingerprint ridge morphogenesis &amp; elastic buckling.</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/cahn_hilliard_spinodal.gif" alt="Cahn-Hilliard Spinodal" loading="lazy" /></div>
+          <div class="card-body"><h3>Cahn-Hilliard (1958)</h3><p>Conserved 4th-order spinodal decomposition &amp; coarsening droplets.</p></div>
+        </article>
+        <article class="card">
+          <div class="card-media"><img src="docs/images/turing_3d_volume.gif" alt="3D Turing Volume" loading="lazy" /></div>
+          <div class="card-body"><h3>3D Volume (Slice3D &amp; VolShow)</h3><p>3D Turing morphogenesis rendered with orthogonal slices and GPU ray-marching.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="models">
+      <div class="section-head">
+        <h2>Implemented Biomathematical Models</h2>
+        <span class="section-desc">14 peer-reviewed PDE systems with IMEX-ADI, RK4, and Explicit Euler</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Model</th><th>Citation</th><th>Biological / Chemical System</th><th>Patterns</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td><strong>Gray-Scott</strong></td><td>Pearson (1993)</td><td>Autocatalytic reaction &amp; cellular mitosis</td><td>Mitosis, coral, labyrinths, worms, waves</td></tr>
+            <tr><td>2</td><td><strong>Brusselator</strong></td><td>Prigogine &amp; Lefever (1968)</td><td>Trimolecular chemical oscillator</td><td>Hexagonal spots, stripes</td></tr>
+            <tr><td>3</td><td><strong>Schnakenberg</strong></td><td>Schnakenberg (1979)</td><td>Glycolysis &amp; activator-depleted morphogenesis</td><td>Leopard spots, stripes</td></tr>
+            <tr><td>4</td><td><strong>Thomas</strong></td><td>Thomas (1975) / Murray</td><td>Substrate-inhibited enzyme &amp; mammalian coats</td><td>Mammalian spots, zebra stripes</td></tr>
+            <tr><td>5</td><td><strong>FitzHugh-Nagumo</strong></td><td>FitzHugh (1961) / Nagumo (1962)</td><td>Excitable nerve &amp; cardiac media</td><td>Labyrinths, spiral waves</td></tr>
+            <tr><td>6</td><td><strong>Gierer-Meinhardt</strong></td><td>Gierer &amp; Meinhardt (1972)</td><td>Hydra regeneration, vertebrate limbs, feline coats</td><td>Leopard spots, jaguar rosettes, stripes</td></tr>
+            <tr><td>7</td><td><strong>Lengyel-Epstein</strong></td><td>Lengyel &amp; Epstein (1991)</td><td>CIMA chemical reaction</td><td>Hexagonal honeycombs, stripes</td></tr>
+            <tr><td>8</td><td><strong>BVAM</strong></td><td>Barrio-Varea-Arag&oacute;n-Maini (1999)</td><td>Angelfish, zebrafish &amp; pufferfish skin</td><td>Stripes, spots, reticular webs</td></tr>
+            <tr><td>9</td><td><strong>Barkley</strong></td><td>Barkley (1991)</td><td>Excitable cardiac tissue</td><td>Archimedean &amp; meandering spirals</td></tr>
+            <tr><td>10</td><td><strong>Oregonator</strong></td><td>Field-K&ouml;r&ouml;s-Noyes (1974)</td><td>Belousov-Zhabotinsky chemical oscillator</td><td>Counter-rotating chemical spirals</td></tr>
+            <tr><td>11</td><td><strong>Klausmeier</strong></td><td>Klausmeier (1999)</td><td>Semi-arid dryland vegetation ecology</td><td>Tiger bush, fairy circles</td></tr>
+            <tr><td>12</td><td><strong>Mimura-Murray</strong></td><td>Mimura &amp; Murray (1978)</td><td>Spatial prey-predator ecology</td><td>Plankton blooms &amp; patchiness</td></tr>
+            <tr><td>13</td><td><strong>Swift-Hohenberg</strong></td><td>Swift &amp; Hohenberg (1977)</td><td>Dermal ridges &amp; elastic buckling</td><td>Fingerprint labyrinths, hexagonal lattices</td></tr>
+            <tr><td>14</td><td><strong>Cahn-Hilliard</strong></td><td>Cahn &amp; Hilliard (1958)</td><td>Cell membrane lipid rafts &amp; condensates</td><td>Spinodal labyrinths &amp; coarsening droplets</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="build">
+      <div class="section-head">
+        <h2>Building &amp; Running</h2>
+        <span class="section-desc">CMake 3.28+ presets with Clang or GCC</span>
+      </div>
+      <pre>git submodule update --init --recursive
+cmake --preset clang-release   # or gcc-release
+cmake --build --preset clang-release -j
+ctest --test-dir cmake-build-clang-release --output-on-failure
+
+# Launch interactive 2D / 3D ImVis laboratory
+./cmake-build-clang-release/bin/TuringViewer</pre>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>&copy; Paolo Montalbano &mdash; TuringPatterns</span>
+    <span>
+      <a href="https://pmontalb.github.io/">Portfolio</a> &bull;
+      <a href="https://github.com/pmontalb/TuringPatterns" target="_blank" rel="noopener">Repository</a>
+    </span>
+  </footer>
+</body>
+</html>
